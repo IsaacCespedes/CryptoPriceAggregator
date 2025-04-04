@@ -1,0 +1,67 @@
+# k8s/price-index-service/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: price-index-service-config
+  namespace: crypto-price-index
+data:
+  PORT: "3000"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  KAFKA_BROKERS: "kafka:9092"
+  KAFKA_TOPICS_PRICE_UPDATES: "exchange.price.updates"
+  KAFKA_TOPICS_HEARTBEATS: "exchange.heartbeats"
+  KAFKA_GROUP_ID: "price-index-group"
+  MIN_REQUIRED_EXCHANGES: "2"
+  DATA_STALENESS_MS: "60000"
+  PRICE_CACHE_DURATION_MS: "5000"
+  EXCHANGE_WEIGHTS: '{"binance":1.0,"kraken":1.0,"huobi":1.0}'
+  LOG_LEVEL: "info"
+  METRICS_PORT: "8080"
+---
+# k8s/price-index-service/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: price-index-service
+  namespace: crypto-price-index
+spec:
+  replicas: 2  # Multiple replicas for high availability
+  selector:
+    matchLabels:
+      app: price-index-service
+  template:
+    metadata:
+      labels:
+        app: price-index-service
+    spec:
+      containers:
+      - name: price-index-service
+        image: crypto-price-index/price-index-service
+        envFrom:
+        - configMapRef:
+            name: price-index-service-config
+        ports:
+        - containerPort: 3000
+          name: http
+        - containerPort: 8080
+          name: metrics
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 60
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "300m"

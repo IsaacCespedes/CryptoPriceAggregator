@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kraken-service
+  namespace: crypto-price-index
+spec:
+  selector:
+    app: kraken-service
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: metrics

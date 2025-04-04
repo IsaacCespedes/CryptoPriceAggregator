@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: huobi-service
+  namespace: crypto-price-index
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: huobi-service
+  template:
+    metadata:
+      labels:
+        app: huobi-service
+    spec:
+      containers:
+      - name: huobi-service
+        image: crypto-price-index/huobi-service
+        envFrom:
+        - configMapRef:
+            name: huobi-service-config
+        ports:
+        - containerPort: 8080
+          name: metrics
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 60
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "300m"

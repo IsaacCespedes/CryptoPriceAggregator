@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kraken-service-config
+  namespace: crypto-price-index
+data:
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  KAFKA_BROKERS: "kafka:9092"
+  KAFKA_TOPIC_PRICE_UPDATES: "exchange.price.updates"
+  KAFKA_TOPIC_HEARTBEATS: "exchange.heartbeats"
+  KRAKEN_API_URL: "https://api.kraken.com"
+  TRADING_SYMBOL: "BTC/USDT"
+  REFRESH_INTERVAL_MS: "5000"
+  HEARTBEAT_INTERVAL_MS: "5000"
+  LOG_LEVEL: "info"
+  METRICS_PORT: "8080"

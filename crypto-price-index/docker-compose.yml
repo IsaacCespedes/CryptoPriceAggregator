@@ -1,0 +1,140 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - exchange-network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    networks:
+      - exchange-network
+
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - exchange-network
+
+  binance-service:
+    build: ./binance-service
+    depends_on:
+      - redis
+      - kafka
+    env_file:
+      - ./binance-service/.env
+    restart: unless-stopped
+    networks:
+      - exchange-network
+    ports:
+      - "8081:8080"
+
+  kraken-service:
+    build: ./kraken-service
+    depends_on:
+      - redis
+      - kafka
+    env_file:
+      - ./kraken-service/.env
+    restart: unless-stopped
+    networks:
+      - exchange-network
+    ports:
+      - "8082:8080"
+
+  huobi-service:
+    build: ./huobi-service
+    depends_on:
+      - redis
+      - kafka
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KAFKA_BROKERS: kafka:9092
+      HUOBI_API_URL: https://api.huobi.pro
+      TRADING_SYMBOL: BTC/USDT
+      REFRESH_INTERVAL_MS: 5000
+    restart: unless-stopped
+    networks:
+      - exchange-network
+    ports:
+      - "8083:8080"
+
+  price-index-service:
+    build: ./price-index-service
+    depends_on:
+      - redis
+      - kafka
+    environment:
+      PORT: 3000
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_TOPICS_PRICE_UPDATES: exchange.price.updates
+      KAFKA_TOPICS_HEARTBEATS: exchange.heartbeats
+      KAFKA_GROUP_ID: price-index-group
+      MIN_REQUIRED_EXCHANGES: 2
+      DATA_STALENESS_MS: 60000
+      EXCHANGE_WEIGHTS: '{"binance":1.0,"kraken":1.0,"huobi":1.0}'
+
+    ports:
+      - "3000:3000"
+      - "8080:8080"
+    restart: unless-stopped
+    networks:
+      - exchange-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - exchange-network
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - exchange-network
+    depends_on:
+      - prometheus
+
+  kafdrop:
+    image: obsidiandynamics/kafdrop:latest
+    ports:
+      - "9000:9000"
+    environment:
+      KAFKA_BROKERCONNECT: kafka:9092
+    networks:
+      - exchange-network
+    depends_on:
+      - kafka
+
+networks:
+  exchange-network:
+
+volumes:
+  redis-data:

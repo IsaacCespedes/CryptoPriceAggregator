@@ -1,0 +1,12 @@
+{
+  "name": "crypto-price-index-stress-test",
+  "version": "1.0.0",
+  "description": "Stress test for the cryptocurrency price index service",
+  "main": "stress-test.js",
+  "scripts": {
+    "test": "node stress-test.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}

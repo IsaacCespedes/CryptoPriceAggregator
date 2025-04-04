@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: price-index-service
+  namespace: crypto-price-index
+spec:
+  selector:
+    app: price-index-service
+  ports:
+  - port: 3000
+    targetPort: 3000
+    name: http
+  - port: 8080
+    targetPort: 8080
+    name: metrics
